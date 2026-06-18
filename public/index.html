@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>LinguaMemory — личный словарь</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #eef2ff, #f8fafc);
+      color: #111827;
+    }
+
+    header {
+      background: #1e3a8a;
+      color: white;
+      padding: 25px;
+      text-align: center;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 25px auto;
+      padding: 20px;
+    }
+
+    .section {
+      background: white;
+      padding: 25px;
+      border-radius: 18px;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+      margin-bottom: 25px;
+    }
+
+    input, textarea, select, button {
+      width: 100%;
+      padding: 12px;
+      margin: 7px 0;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      font-size: 15px;
+    }
+
+    button {
+      background: #2563eb;
+      color: white;
+      border: none;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .danger {
+      background: #dc2626;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+
+    .stat-card {
+      background: white;
+      padding: 18px;
+      border-radius: 15px;
+      text-align: center;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+    }
+
+    .stat-card h2 {
+      margin: 0;
+      color: #2563eb;
+      font-size: 30px;
+    }
+
+    .filters {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 15px;
+    }
+
+    .words-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 15px;
+    }
+
+    .word-card {
+      background: #f8fafc;
+      border-left: 6px solid #2563eb;
+      padding: 18px;
+      border-radius: 15px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 5px 10px;
+      border-radius: 20px;
+      font-size: 13px;
+      background: #dbeafe;
+      color: #1e40af;
+      margin: 4px;
+    }
+
+    .card-study {
+      text-align: center;
+      padding: 30px;
+      background: #f8fafc;
+      border-radius: 20px;
+      border: 2px dashed #2563eb;
+    }
+
+    .study-word {
+      font-size: 38px;
+      font-weight: bold;
+      color: #1e3a8a;
+      margin: 20px 0;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .top-user {
+      text-align: right;
+      margin-bottom: 15px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>LinguaMemory</h1>
+  <p>Веб-сервис для личного словаря иностранных слов</p>
+</header>
+
+<div class="container">
+
+  <div id="authBlock" class="section">
+    <h2>Регистрация / Вход</h2>
+
+    <input id="username" placeholder="Логин" />
+    <input id="password" type="password" placeholder="Пароль" />
+
+    <button onclick="register()">Зарегистрироваться</button>
+    <button onclick="login()">Войти</button>
+
+    <p id="authMessage"></p>
+  </div>
+
+  <div id="appBlock" class="hidden">
+
+    <div class="top-user">
+      Пользователь: <span id="currentUsername"></span>
+      <button onclick="logout()">Выйти</button>
+    </div>
+
+    <div class="stats">
+      <div class="stat-card">
+        <h2 id="totalCount">0</h2>
+        <p>Всего слов</p>
+      </div>
+      <div class="stat-card">
+        <h2 id="newCount">0</h2>
+        <p>Новые</p>
+      </div>
+      <div class="stat-card">
+        <h2 id="learningCount">0</h2>
+        <p>Изучаются</p>
+      </div>
+      <div class="stat-card">
+        <h2 id="learnedCount">0</h2>
+        <p>Выученные</p>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>Добавить новое слово</h2>
+
+      <input id="word" placeholder="Иностранное слово" />
+      <input id="translation" placeholder="Перевод" />
+      <input id="category" placeholder="Категория: еда, учеба, спорт..." />
+
+      <textarea id="example" placeholder="Пример предложения"></textarea>
+      <textarea id="association" placeholder="Ассоциация для запоминания"></textarea>
+
+      <select id="status">
+        <option value="Новое">Новое</option>
+        <option value="Изучается">Изучается</option>
+        <option value="Выучено">Выучено</option>
+      </select>
+
+      <button onclick="addWord()">Добавить слово</button>
+    </div>
+
+    <div class="section">
+      <h2>Карточки для повторения</h2>
+
+      <div class="card-study">
+
+        <p>Выбери категорию и слова, которые хочешь повторить</p>
+
+        <select id="trainingCategoryFilter" onchange="updateTrainingWordSelector()">
+          <option value="">Все категории</option>
+        </select>
+
+        <input
+          id="trainingSearchInput"
+          placeholder="Поиск слова для тренировки..."
+          oninput="updateTrainingWordSelector()"
+        />
+
+        <button onclick="selectAllTrainingWords()">
+          Выбрать все показанные слова
+        </button>
+
+        <button onclick="clearTrainingSelection()" class="danger">
+          Снять выбор
+        </button>
+
+        <div id="trainingWordSelector"></div>
+
+        <button onclick="startTraining()">
+          Начать тренировку по выбранным словам
+        </button>
+
+        <div class="study-word" id="studyWord">
+          ---
+        </div>
+
+        <p id="studyProgress"></p>
+
+        <p id="studyAssociation" class="hidden"></p>
+
+        <p id="studyTranslation" class="hidden"></p>
+
+        <button onclick="showAssociation()">
+          Показать ассоциацию
+        </button>
+
+        <button onclick="showAnswer()">
+          Показать перевод
+        </button>
+
+        <button onclick="markLearned()">
+          ✅ Выучил
+        </button>
+
+        <button onclick="markLearning()">
+          📚 Изучается
+        </button>
+
+        <button onclick="nextTrainingCard()">
+          Следующее слово
+        </button>
+
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>Мой словарь</h2>
+
+      <div class="filters">
+        <input id="searchInput" placeholder="Поиск слова..." oninput="renderWords()" />
+
+        <select id="categoryFilter" onchange="renderWords()">
+          <option value="">Все категории</option>
+        </select>
+
+        <select id="statusFilter" onchange="renderWords()">
+          <option value="">Все статусы</option>
+          <option value="Новое">Новое</option>
+          <option value="Изучается">Изучается</option>
+          <option value="Выучено">Выучено</option>
+        </select>
+      </div>
+
+      <div id="wordsList" class="words-grid"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  let words = [];
+  let currentCard = null;
+  let trainingWords = [];
+  let trainingIndex = 0;
+
+  let currentUser = JSON.parse(localStorage.getItem("currentUser"));
+
+  if (currentUser) {
+    showApp();
+  }
+
+  async function register() {
+    const username = document.getElementById("username").value.trim();
+    const password = document.getElementById("password").value.trim();
+
+    const res = await fetch("/api/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username, password })
+    });
+
+    const data = await res.json();
+    document.getElementById("authMessage").innerText = data.message || data.error;
+
+    if (data.userId) {
+      currentUser = { id: data.userId, username: data.username };
+      localStorage.setItem("currentUser", JSON.stringify(currentUser));
+      showApp();
+    }
+  }
+
+  async function login() {
+    const username = document.getElementById("username").value.trim();
+    const password = document.getElementById("password").value.trim();
+
+    const res = await fetch("/api/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username, password })
+    });
+
+    const data = await res.json();
+    document.getElementById("authMessage").innerText = data.message || data.error;
+
+    if (data.userId) {
+      currentUser = { id: data.userId, username: data.username };
+      localStorage.setItem("currentUser", JSON.stringify(currentUser));
+      showApp();
+    }
+  }
+
+  function logout() {
+    localStorage.removeItem("currentUser");
+    currentUser = null;
+    location.reload();
+  }
+
+  function showApp() {
+    document.getElementById("authBlock").classList.add("hidden");
+    document.getElementById("appBlock").classList.remove("hidden");
+    document.getElementById("currentUsername").innerText = currentUser.username;
+    loadWords();
+  }
+
+  async function loadWords() {
+    const res = await fetch("/api/words/" + currentUser.id);
+    words = await res.json();
+
+    updateStats();
+    updateCategoryFilter();
+    updateTrainingWordSelector();
+    renderWords();
+  }
+
+  async function addWord() {
+    const word = document.getElementById("word").value.trim();
+    const translation = document.getElementById("translation").value.trim();
+    const category = document.getElementById("category").value.trim();
+    const example = document.getElementById("example").value.trim();
+    const association = document.getElementById("association").value.trim();
+    const status = document.getElementById("status").value;
+
+    if (!word || !translation) {
+      alert("Заполни хотя бы слово и перевод");
+      return;
+    }
+
+    await fetch("/api/words", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        userId: currentUser.id,
+        word,
+        translation,
+        category,
+        example,
+        association,
+        status
+      })
+    });
+
+    document.getElementById("word").value = "";
+    document.getElementById("translation").value = "";
+    document.getElementById("category").value = "";
+    document.getElementById("example").value = "";
+    document.getElementById("association").value = "";
+
+    loadWords();
+  }
+
+  async function deleteWord(id) {
+  if (!confirm("Удалить это слово?")) return;
+
+  const res = await fetch("/api/words/" + id, {
+    method: "DELETE"
+  });
+
+  const data = await res.json();
+
+  if (!res.ok) {
+    alert("Ошибка удаления: " + (data.error || "неизвестная ошибка"));
+    return;
+  }
+
+  alert("Слово удалено");
+  loadWords();
+}
+
+  function updateStats() {
+    document.getElementById("totalCount").innerText = words.length;
+    document.getElementById("newCount").innerText = words.filter(w => w.status === "Новое").length;
+    document.getElementById("learningCount").innerText = words.filter(w => w.status === "Изучается").length;
+    document.getElementById("learnedCount").innerText = words.filter(w => w.status === "Выучено").length;
+  }
+
+  function updateCategoryFilter() {
+    const select = document.getElementById("categoryFilter");
+    const trainingSelect = document.getElementById("trainingCategoryFilter");
+
+    const categories = [...new Set(words.map(w => w.category || "Без категории"))];
+
+    select.innerHTML = `<option value="">Все категории</option>`;
+
+    if (trainingSelect) {
+      trainingSelect.innerHTML = `<option value="">Все категории</option>`;
+    }
+
+    categories.forEach(cat => {
+      select.innerHTML += `<option value="${cat}">${cat}</option>`;
+
+      if (trainingSelect) {
+        trainingSelect.innerHTML += `<option value="${cat}">${cat}</option>`;
+      }
+    });
+  }
+
+  function renderWords() {
+    const list = document.getElementById("wordsList");
+    const search = document.getElementById("searchInput").value.toLowerCase();
+    const category = document.getElementById("categoryFilter").value;
+    const status = document.getElementById("statusFilter").value;
+
+    const filtered = words.filter(item => {
+      return (
+        item.word.toLowerCase().includes(search) ||
+        item.translation.toLowerCase().includes(search)
+      ) &&
+      (!category || item.category === category) &&
+      (!status || item.status === status);
+    });
+
+    list.innerHTML = "";
+
+    if (filtered.length === 0) {
+      list.innerHTML = "<p>Слова не найдены</p>";
+      return;
+    }
+
+    filtered.forEach(item => {
+      list.innerHTML += `
+        <div class="word-card">
+          <h3>${item.word} — ${item.translation}</h3>
+
+          <span class="badge">${item.category || "Без категории"}</span>
+          <span class="badge">${item.status || "Новое"}</span>
+
+          <p><b>Пример:</b> ${item.example || "Не указан"}</p>
+          <p><b>Ассоциация:</b> ${item.association || "Не указана"}</p>
+
+          <select onchange="updateStatus(${item.id}, this.value)">
+            <option value="Новое" ${item.status === "Новое" ? "selected" : ""}>Новое</option>
+            <option value="Изучается" ${item.status === "Изучается" ? "selected" : ""}>Изучается</option>
+            <option value="Выучено" ${item.status === "Выучено" ? "selected" : ""}>Выучено</option>
+          </select>
+
+          <button class="danger" onclick="deleteWord(${item.id})">Удалить</button>
+        </div>
+      `;
+    });
+  }
+
+  function updateTrainingWordSelector() {
+    const box = document.getElementById("trainingWordSelector");
+
+    if (!box) return;
+
+    const selectedCategory = document.getElementById("trainingCategoryFilter")?.value || "";
+    const searchText = document.getElementById("trainingSearchInput")?.value.toLowerCase() || "";
+
+    box.innerHTML = "";
+
+    if (words.length === 0) {
+      box.innerHTML = "<p>Сначала добавь слова в словарь</p>";
+      return;
+    }
+
+      const filteredWords = words.filter(item => {
+
+  const category = item.category || "Без категории";
+
+  const matchesCategory =
+    !selectedCategory || category === selectedCategory;
+
+  const matchesSearch =
+    item.word.toLowerCase().includes(searchText) ||
+    item.translation.toLowerCase().includes(searchText);
+
+  const allowedStatus =
+    item.status === "Новое" ||
+    item.status === "Изучается";
+
+  return (
+    matchesCategory &&
+    matchesSearch &&
+    allowedStatus
+  );
+
+});
+
+    if (filteredWords.length === 0) {
+      box.innerHTML = "<p>По этой категории слова не найдены</p>";
+      return;
+    }
+
+    filteredWords.forEach(item => {
+      box.innerHTML += `
+        <label style="display:block; text-align:left; margin:8px 0; background:white; padding:10px; border-radius:10px; border:1px solid #cbd5e1;">
+          <input type="checkbox" class="trainingCheckbox" value="${item.id}" style="width:auto; margin-right:8px;" />
+          <b>${item.word}</b> — ${item.translation}
+          <span class="badge">${item.category || "Без категории"}</span>
+        </label>
+      `;
+    });
+  }
+
+  function selectAllTrainingWords() {
+    const boxes = document.querySelectorAll(".trainingCheckbox");
+
+    boxes.forEach(box => {
+      box.checked = true;
+    });
+  }
+
+  function clearTrainingSelection() {
+    const boxes = document.querySelectorAll(".trainingCheckbox");
+
+    boxes.forEach(box => {
+      box.checked = false;
+    });
+  }
+
+  function startTraining() {
+
+    if (words.length === 0) {
+      alert("Сначала добавь слова");
+      return;
+    }
+
+    const checkedBoxes = document.querySelectorAll(".trainingCheckbox:checked");
+
+    if (checkedBoxes.length === 0) {
+      alert("Выбери хотя бы одно слово для тренировки");
+      return;
+    }
+
+    const selectedIds = Array.from(checkedBoxes).map(box => Number(box.value));
+
+    trainingWords = words.filter(item => selectedIds.includes(item.id));
+    trainingIndex = 0;
+
+    showTrainingCard();
+  }
+
+  function showTrainingCard() {
+
+    if (trainingIndex >= trainingWords.length) {
+
+      document.getElementById("studyWord").innerText =
+        "Тренировка завершена!";
+
+      document.getElementById("studyProgress").innerText = "";
+
+      document.getElementById("studyAssociation")
+        .classList.add("hidden");
+
+      document.getElementById("studyTranslation")
+        .classList.add("hidden");
+
+      return;
+    }
+
+    currentCard = trainingWords[trainingIndex];
+
+    document.getElementById("studyWord").innerText =
+      currentCard.word;
+
+    document.getElementById("studyProgress").innerText =
+      `Слово ${trainingIndex + 1} из ${trainingWords.length}`;
+
+    document.getElementById("studyAssociation").innerHTML =
+      "<b>Ассоциация:</b> " +
+      (currentCard.association || "Ассоциация не указана");
+
+    document.getElementById("studyTranslation").innerHTML =
+      "<b>Перевод:</b> " +
+      currentCard.translation;
+
+    document.getElementById("studyAssociation")
+      .classList.add("hidden");
+
+    document.getElementById("studyTranslation")
+      .classList.add("hidden");
+  }
+
+  function showAssociation() {
+
+    if (!currentCard) {
+      alert("Сначала начни тренировку");
+      return;
+    }
+
+    document.getElementById("studyAssociation")
+      .classList.remove("hidden");
+  }
+
+  function showAnswer() {
+
+    if (!currentCard) {
+      alert("Сначала начни тренировку");
+      return;
+    }
+
+    document.getElementById("studyTranslation")
+      .classList.remove("hidden");
+  }
+
+  function nextTrainingCard() {
+
+    if (trainingWords.length === 0) {
+      alert("Сначала начни тренировку");
+      return;
+    }
+
+    trainingIndex++;
+
+    showTrainingCard();
+  }
+  async function markLearned() {
+  if (!currentCard) {
+    alert("Сначала начни тренировку");
+    return;
+  }
+
+  await updateStatus(currentCard.id, "Выучено");
+
+  trainingWords = trainingWords.filter(item => item.id !== currentCard.id);
+
+  if (trainingIndex >= trainingWords.length) {
+    showTrainingCard();
+  } else {
+    showTrainingCard();
+  }
+}
+
+async function markLearning() {
+  if (!currentCard) {
+    alert("Сначала начни тренировку");
+    return;
+  }
+
+  await updateStatus(currentCard.id, "Изучается");
+
+  nextTrainingCard();
+}
+</script>
+
+</body>
+</html>
